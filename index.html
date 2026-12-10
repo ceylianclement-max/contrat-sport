@@ -24,7 +24,7 @@
   --bg: #fff4ec; --surface: #ffffff; --ink: #2b1b2f; --muted: #8a7480; --line: #f2e2d9;
   --accent: #ff6a3d; --accent-soft: #ffe7dc; --on-accent: #ffffff;
   --ok: #ff6a3d; --ok-soft: #ffe7dc; --win: #23a26d; --win-soft: #dcf4e8;
-  --bad: #e23d5b; --bad-soft: #ffe1e7; --joker: #c98a00; --joker-soft: #fff1c9;
+  --bad: #e23d5b; --bad-soft: #ffe1e7; --joker: #c98a00; --joker-soft: #fff1c9; --inj: #2f7fd1; --inj-soft: #e1eefc;
   --hero-a: #ff8a3d; --hero-b: #ff5a5f; --hero-c: #ff4f8b; --hero-ink: #ffffff;
   --s1: #f0592f; --s2: #7a5cff; --grid: #f3e6de;
   --shadow: 0 1px 2px rgba(120,50,30,.06), 0 8px 24px rgba(160,70,40,.08);
@@ -37,7 +37,7 @@
   --bg: #1a1219; --surface: #261a25; --ink: #fbeee6; --muted: #b39aa6; --line: #3a2a36;
   --accent: #ff8257; --accent-soft: #3d2420; --on-accent: #2a120c;
   --ok: #ff8257; --ok-soft: #3d2420; --win: #4fd197; --win-soft: #16352a;
-  --bad: #ff6f88; --bad-soft: #43202a; --joker: #ffc93d; --joker-soft: #3b3014;
+  --bad: #ff6f88; --bad-soft: #43202a; --joker: #ffc93d; --joker-soft: #3b3014; --inj: #6fb2ff; --inj-soft: #172a40;
   --hero-a: #ff7a32; --hero-b: #ef4a5b; --hero-c: #d93c7c; --hero-ink: #ffffff;
   --s1: #e4552f; --s2: #8a70ff; --grid: #34252f;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.35);
@@ -46,7 +46,7 @@
   --bg: #1a1219; --surface: #261a25; --ink: #fbeee6; --muted: #b39aa6; --line: #3a2a36;
   --accent: #ff8257; --accent-soft: #3d2420; --on-accent: #2a120c;
   --ok: #ff8257; --ok-soft: #3d2420; --win: #4fd197; --win-soft: #16352a;
-  --bad: #ff6f88; --bad-soft: #43202a; --joker: #ffc93d; --joker-soft: #3b3014;
+  --bad: #ff6f88; --bad-soft: #43202a; --joker: #ffc93d; --joker-soft: #3b3014; --inj: #6fb2ff; --inj-soft: #172a40;
   --hero-a: #ff7a32; --hero-b: #ef4a5b; --hero-c: #d93c7c; --hero-ink: #ffffff;
   --s1: #e4552f; --s2: #8a70ff; --grid: #34252f;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.35);
@@ -326,6 +326,22 @@ details.tbl .tw { overflow-x: auto; }
 .pending-photo { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 14px; padding: 6px; box-shadow: var(--shadow); font-size: .85rem; }
 .pending-photo img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
 .pending-photo span { flex: 1; min-width: 0; color: var(--muted); }
+
+/* Mode blessé */
+.pill.inj { background: var(--inj-soft); color: var(--inj); }
+.bdg.inj { background: var(--inj); color: #fff; }
+.inj-card { display: flex; align-items: center; gap: 12px; }
+.inj-card .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--inj-soft); color: var(--inj); flex: none; }
+.inj-card .ico svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inj-card .t { flex: 1; min-width: 0; }
+.inj-card .t b { display: block; font-weight: 600; }
+.inj-card .t span { color: var(--muted); font-size: .86rem; }
+.switch { position: relative; width: 52px; height: 30px; border-radius: 999px; border: 0; background: var(--line); flex: none; transition: background .2s ease; padding: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease; }
+.switch[aria-checked="true"] { background: var(--inj); }
+.switch[aria-checked="true"]::after { transform: translateX(22px); }
+.hero.injured { background: linear-gradient(140deg, #5aa0e8 0%, #3f7fd0 55%, #6a6fd8 100%); box-shadow: 0 14px 34px rgba(60,110,200,.28); }
+.hero.injured .btn.big { color: #3f7fd0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 
@@ -448,12 +464,14 @@ details.tbl .tw { overflow-x: auto; }
     "{n} vient de sponsoriser le prochain café de l'autre."
   ];
   const BOTH_FAIL_MSGS = ["Match nul dans la flemme. Personne ne paie, tout le monde se fait chambrer.", "Deux sur le canapé. On repart à zéro lundi, promis."];
+  const INJ_MSGS = ["Repos, glace et Netflix. Prompt rétablissement, {n} !", "Le corps a parlé. On revient plus fort.", "Même les champions passent par l'infirmerie."];
+  const HEAL_MSGS = ["{n} est de retour. Le canapé tremble.", "Guéri ! Les haltères t'attendaient, {n}.", "Retour aux affaires. Doucement mais sûrement."];
   const ALL_OK_MSGS = ["Les deux ont validé. Duo en béton.", "Personne ne paie. C'est ça, l'esprit d'équipe.", "Semaine parfaite pour le groupe. Le coach verse une larme."];
   const firstName = (id) => (nameOf(id) || "").split(" ")[0];
   const pickMsg = (arr, seed, id) => arr[hash(seed) % arr.length].replace(/\{n\}/g, firstName(id));
   function streakOf(uid, uptoWeek) {
     let k = 0, w = uptoWeek;
-    while (w >= startWeek() && result(uid, w) === "ok") { k++; w = addDays(w, -7); }
+    while (w >= startWeek()) { const r = result(uid, w); if (r === "ok") k++; else if (r !== "injured") break; w = addDays(w, -7); }
     return k;
   }
   function goalMsg(uid, w) {
@@ -471,6 +489,7 @@ details.tbl .tw { overflow-x: auto; }
     const v = verdict(w); if (!v) return null;
     if (v.cancelled) return pickMsg(BOTH_FAIL_MSGS, w, null);
     if (!v.fails.length) return pickMsg(ALL_OK_MSGS, w, null);
+    if (!v.debts.length) return pickMsg(["{n} a raté, mais l'autre est à l'infirmerie : personne ne paie. Coup de chance.", "Sauvé par le gong. Ou plutôt par la blessure de l'autre."], w + "l", v.fails[0]);
     return pickMsg(FAIL_MSGS, w + v.fails[0], v.fails[0]);
   }
   let justLogged = null;
@@ -560,10 +579,15 @@ details.tbl .tw { overflow-x: auto; }
     return { s: "free" };
   }
   // ok | joker | fail | running | future | before
+  // Blessure : une période {start, end}. Une semaine touchée par la période ne compte pas pour ce membre.
+  let injuries = {};
+  const activeInjury = (uid) => Object.values(injuries).find((x) => x.uid === uid && !x.end) || null;
+  const injuredIn = (uid, w) => Object.values(injuries).some((x) => x.uid === uid && x.start <= addDays(w, 6) && (!x.end || x.end >= w));
   function result(uid, w) {
     if (w < startWeek()) return "before";
     if (w > mondayOf(todayKey())) return "future";
     if (countWeek(uid, w) >= GOAL) return "ok";
+    if (injuredIn(uid, w)) return "injured";
     if (jokerOf(uid, w)) return "joker";
     return weekOver(w) ? "fail" : "running";
   }
@@ -573,10 +597,12 @@ details.tbl .tw { overflow-x: auto; }
     if (!weekOver(w) || w < startWeek() || ids.length < 2) return null;
     const res = {}; ids.forEach((id) => (res[id] = result(id, w)));
     const fails = ids.filter((id) => res[id] === "fail");
-    const others = ids.filter((id) => res[id] !== "fail");
+    const injured = ids.filter((id) => res[id] === "injured");
+    // Un blessé est hors jeu : il ne paie pas et ne reçoit rien
+    const others = ids.filter((id) => res[id] !== "fail" && res[id] !== "injured");
     const debts = [];
     if (fails.length && others.length) for (const f of fails) for (const o of others) debts.push({ from: f, to: o, amount: FINE, id: `${w}_${f}_${o}` });
-    return { res, fails, others, debts, cancelled: fails.length > 0 && others.length === 0 };
+    return { res, fails, others, injured, debts, cancelled: fails.length > 0 && others.length === 0 && injured.length === 0 };
   }
   function finishedWeeks() {
     const out = []; let w = startWeek();
@@ -654,7 +680,7 @@ details.tbl .tw { overflow-x: auto; }
     closeGroup();
     if (!myIds[code]) throw new Error("noid");
     myId = myIds[code];
-    cur = code; group = {}; members = {}; sessions = {}; jokers = {}; payments = {}; feed = []; feedLoaded = false; messages = []; msgsLoaded = false;
+    cur = code; group = {}; members = {}; sessions = {}; jokers = {}; injuries = {}; payments = {}; feed = []; feedLoaded = false; messages = []; msgsLoaded = false;
     try { chatSeen = +localStorage.getItem("cs-chat-seen-" + code) || 0; } catch (_) { chatSeen = 0; }
     try { lastSeen = +localStorage.getItem("cs-seen-" + code) || 0; } catch (_) { lastSeen = 0; }
     saveMyState();
@@ -664,6 +690,7 @@ details.tbl .tw { overflow-x: auto; }
     unsubs.push(db.collection(base + "/members").onSnapshot((q) => { members = toMap(q); Object.keys(members).forEach((id) => (names[id] = members[id].name || "")); render(); writeVerdictNote(); }, err));
     unsubs.push(db.collection(base + "/sessions").onSnapshot((q) => { sessions = toMap(q); render(); writeVerdictNote(); }, err));
     unsubs.push(db.collection(base + "/jokers").onSnapshot((q) => { jokers = toMap(q); render(); }, err));
+    unsubs.push(db.collection(base + "/injuries").onSnapshot((q) => { injuries = toMap(q); render(); }, err));
     unsubs.push(db.collection(base + "/payments").onSnapshot((q) => { payments = toMap(q); render(); }, err));
     unsubs.push(db.collection(base + "/messages").orderBy("at", "desc").limit(300).onSnapshot((q) => {
       const prev = new Set(messages.map((m) => m.id));
@@ -701,11 +728,13 @@ details.tbl .tw { overflow-x: auto; }
       case "session": return `${n} ${me ? "es allé" : "est allé"} au sport ${f.day === todayKey() ? "aujourd'hui" : fLong.format(kd(f.day))}. (${f.count}/${GOAL} cette semaine)`;
       case "goal": return `${n} ${me ? "as" : "a"} accompli ${me ? "ta" : "sa"} semaine : ${GOAL} séances sur ${weekLabel(f.week)}. ${me ? "Tu ne paies pas" : "Pas de 5 € pour toi de ce côté"} !`;
       case "joker": return `${n} ${me ? "as" : "a"} joué ${me ? "ton" : "son"} joker pour la ${weekLabel(f.week)}.`;
+      case "injured": return `${n} ${me ? "es" : "est"} blessé${me ? "" : ""} : hors jeu jusqu'à nouvel ordre. Pas de séances à faire, pas d'amende.`;
+      case "healed": return `${n} ${me ? "es" : "est"} guéri et revient dans le jeu. Blessé depuis le ${short(f.since || f.day)}.`;
       case "unjoker": return `${n} ${me ? "as" : "a"} repris ${me ? "ton" : "son"} joker pour la ${weekLabel(f.week)}.`;
       case "verdict": {
         const v = verdict(f.week); if (!v) return `Semaine ${weekLabel(f.week)} terminée.`;
         if (v.cancelled) return `${weekLabel(f.week)} terminée : vous avez tous raté. Personne ne paie, insultes libres.`;
-        if (!v.debts.length) return `${weekLabel(f.week)} terminée : contrat respecté, personne ne paie.`;
+        if (!v.debts.length) return `${weekLabel(f.week)} terminée : ${v.fails.length ? "personne ne paie (blessure)" : "contrat respecté, personne ne paie"}.`;
         return `${weekLabel(f.week)} terminée : ` + v.debts.map((d) => `${d.from === myId ? "tu dois" : nameOf(d.from) + " doit"} ${d.amount} € à ${d.to === myId ? "toi" : nameOf(d.to)}`).join(", ") + ".";
       }
       case "paid": return `${n} ${me ? "as" : "a"} noté un paiement : ${f.from === myId ? "toi" : nameOf(f.from)} → ${f.to === myId ? "toi" : nameOf(f.to)}, ${f.amount} € (${weekLabel(f.week)}).`;
@@ -734,7 +763,7 @@ details.tbl .tw { overflow-x: auto; }
   function renderChat() {
     const root = $("view-chat"); root.replaceChildren();
     // Messages et grands moments (semaine validée, résultat du dimanche) dans le même fil
-    const events = feed.filter((f) => f.kind === "goal" || f.kind === "verdict").map((f) => ({ evt: true, id: "e" + f.id, at: f.at, f }));
+    const events = feed.filter((f) => f.kind === "goal" || f.kind === "verdict" || f.kind === "injured" || f.kind === "healed").map((f) => ({ evt: true, id: "e" + f.id, at: f.at, f }));
     const items = messages.concat(events).sort((a, b) => a.at - b.at);
     if (!messages.length) {
       const e = el("div", "chat-empty");
@@ -749,7 +778,7 @@ details.tbl .tw { overflow-x: auto; }
       if (it.evt) {
         const d = el("div", "evt"); const t = el("div");
         t.append(el("b", null, feedText(it.f)));
-        const cm = it.f.kind === "goal" ? goalMsg(it.f.uid, it.f.week) : verdictMsg(it.f.week);
+        const cm = it.f.kind === "goal" ? goalMsg(it.f.uid, it.f.week) : it.f.kind === "verdict" ? verdictMsg(it.f.week) : it.f.kind === "injured" ? pickMsg(INJ_MSGS, it.f.id, it.f.uid) : it.f.kind === "healed" ? pickMsg(HEAL_MSGS, it.f.id, it.f.uid) : null;
         if (cm) { const c = el("div", "coach"); c.style.marginTop = "4px"; c.append(el("q", null, cm)); t.append(c); }
         d.append(t); root.append(d); lastUid = null; return;
       }
@@ -887,6 +916,34 @@ details.tbl .tw { overflow-x: auto; }
     try { await db.collection(`groups/${cur}/feed`).add({ kind: "joker", uid: myId, week: w, at: Date.now() }); } catch (_) {}
     toast("Joker joué pour cette semaine.");
   }
+  async function setInjured(on) {
+    const today = todayKey(), cur0 = activeInjury(myId);
+    if (on && !cur0) {
+      await db.collection(`groups/${cur}/injuries`).add({ uid: myId, start: today, end: null, at: Date.now() });
+      try { await db.collection(`groups/${cur}/feed`).add({ kind: "injured", uid: myId, day: today, at: Date.now() }); } catch (_) {}
+      toast("Mode blessé activé. Tu es hors jeu, soigne-toi bien.", 3500);
+    } else if (!on && cur0) {
+      await db.doc(`groups/${cur}/injuries/${cur0.id}`).update({ end: today });
+      try { await db.collection(`groups/${cur}/feed`).add({ kind: "healed", uid: myId, day: today, since: cur0.start, at: Date.now() }); } catch (_) {}
+      toast("Bon retour ! Tu comptes à nouveau dès la semaine prochaine.", 3500);
+    }
+  }
+  function injuryCard() {
+    const act = activeInjury(myId);
+    const c = el("div", "card inj-card");
+    const ico = el("div", "ico"); ico.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10 10h.01M14 14h.01M12 12h.01"/></svg>';
+    const t = el("div", "t");
+    t.append(el("b", null, "Je suis blessé"), el("span", null, act ? `Hors jeu depuis le ${short(act.start)} : désactive quand tu es guéri.` : "Tu sors du jeu : plus de séances à faire, plus d'amende."));
+    const sw = el("button", "switch"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(!!act)); sw.setAttribute("aria-label", "Mode blessé");
+    let armed = false, tm;
+    sw.onclick = async () => {
+      if (!armed) { armed = true; t.lastChild.textContent = act ? "Touche encore pour dire que tu es guéri." : "Touche encore pour confirmer : tu passes hors jeu."; tm = setTimeout(() => { armed = false; render(); }, 4000); return; }
+      clearTimeout(tm); sw.disabled = true;
+      try { await setInjured(!act); } catch (_) { toast("Impossible d'enregistrer. Vérifie ta connexion."); sw.disabled = false; }
+    };
+    c.append(ico, t, sw);
+    return c;
+  }
   async function cancelJoker(w) {
     await db.doc(`groups/${cur}/jokers/${myId}_${w}`).delete();
     try { await db.collection(`groups/${cur}/feed`).add({ kind: "unjoker", uid: myId, week: w, at: Date.now() }); } catch (_) {}
@@ -999,6 +1056,7 @@ details.tbl .tw { overflow-x: auto; }
     const n = countWeek(uid, w);
     if (r === "ok") return el("span", "pill ok", "Semaine validée");
     if (r === "joker") return el("span", "pill joker", "Joker");
+    if (r === "injured") return el("span", "pill inj", "Blessé · hors jeu");
     if (r === "fail") return el("span", "pill bad", "Ratée · 5 €");
     if (r === "running") return el("span", "pill wait", `Encore ${GOAL - n}`);
     if (r === "before") return el("span", "pill wait", "Avant le contrat");
@@ -1019,6 +1077,7 @@ details.tbl .tw { overflow-x: auto; }
     if (wk !== thisWk) { const t = el("button", "btn quiet small", "Revenir à cette semaine"); t.type = "button"; t.onclick = () => { wk = thisWk; render(); }; mid.append(t); }
     bar.append(pv, mid, nx);
     if (members[myId] && wk >= startWeek()) root.append(heroCard(wk));
+    if (members[myId] && wk === mondayOf(todayKey()) && canWrite) root.append(injuryCard());
     root.append(bar);
 
     // Notifications non lues
@@ -1052,13 +1111,17 @@ details.tbl .tw { overflow-x: auto; }
     const vm = verdictMsg(w);
     if (vm) { const cl = el("div", "coach"); cl.append(el("q", null, vm)); box.append(cl); }
     if (v.cancelled) { box.append(el("div", "big", "Tout le monde a raté.")); box.append(el("p", "sub", "Les sanctions s'annulent : personne ne paie, mais chacun peut insulter l'autre (article 3).")); }
-    else if (!v.debts.length) { box.append(el("div", "big", "Contrat respecté. Personne ne paie.")); }
+    else if (!v.debts.length) {
+      box.append(el("div", "big", v.fails.length ? "Personne ne paie." : "Contrat respecté. Personne ne paie."));
+      if (v.injured.length) box.append(el("p", "sub", `${v.injured.map((id) => (id === myId ? "Toi" : firstName(id))).join(" et ")} : blessé${v.injured.length > 1 ? "s" : ""}, hors jeu cette semaine.`));
+    }
     else {
       v.debts.forEach((d) => {
         const paid = payments[d.id];
         box.append(el("div", "big", `${d.from === myId ? "Tu dois" : nameOf(d.from) + " doit"} ${d.amount} € à ${d.to === myId ? "toi" : nameOf(d.to)}${paid ? " · payé" : ""}`));
       });
       box.append(el("p", "sub", `À verser au plus tard le lundi ${short(addDays(w, 7))}. Droit d'insulte inclus (article 3).`));
+      if (v.injured.length) box.append(el("p", "sub", `${v.injured.map((id) => (id === myId ? "Toi" : firstName(id))).join(" et ")} : blessé${v.injured.length > 1 ? "s" : ""}, hors jeu cette semaine.`));
     }
     return box;
   }
@@ -1102,7 +1165,8 @@ details.tbl .tw { overflow-x: auto; }
         : (mine ? `Encore ${need} séance${need > 1 ? "s" : ""} d'ici dimanche (${left} jour${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""}).` : `${nameOf(uid)} doit encore faire ${need} séance${need > 1 ? "s" : ""}.`);
       c.append(el("p", "sub", msg));
     }
-    if (mine && canWrite && !weekOver(w) && w >= startWeek() && w <= mondayOf(today) && n < GOAL) {
+    if (!mine && r === "injured") c.append(el("p", "sub", `${nameOf(uid)} est blessé : hors jeu, il ne paie pas et ne reçoit rien cette semaine.`));
+    if (mine && canWrite && r !== "injured" && !weekOver(w) && w >= startWeek() && w <= mondayOf(today) && n < GOAL) {
       const js = jokerStatus(uid, w);
       const row = el("div", "between");
       if (js.s === "active") {
@@ -1137,11 +1201,12 @@ details.tbl .tw { overflow-x: auto; }
   function heroCard(w) {
     const today = todayKey(), thisWk = mondayOf(today), n = countWeek(myId, w), r = result(myId, w);
     const first = (names[myId] || "").split(" ")[0];
-    const h = el("div", "hero");
+    const h = el("div", "hero" + (r === "injured" ? " injured" : ""));
     const top = el("div", "hero-top"); const txt = el("div");
     let line;
     if (r === "ok") line = n > GOAL ? `${n} séances. Tu es en feu.` : "Semaine validée. Bien joué !";
     else if (r === "joker") line = "Joker joué. Souffle un coup.";
+    else if (r === "injured") line = activeInjury(myId) && w === thisWk ? "Mode blessé. Soigne-toi bien." : "Semaine en pause : tu étais blessé.";
     else if (r === "fail") line = "Semaine ratée. 5 € et quelques insultes.";
     else if (n === 0) line = "C'est parti : 3 séances à caser.";
     else line = `Encore ${GOAL - n}, tu y es presque.`;
@@ -1152,10 +1217,12 @@ details.tbl .tw { overflow-x: auto; }
     if (other) {
       const on = countWeek(other, w), or = result(other, w);
       const vs = el("div", "hero-vs");
-      vs.append(avatar(other, true), el("span", null, `${nameOf(other)} · ${or === "ok" ? "validé" : or === "joker" ? "joker" : or === "fail" ? "raté" : on + "/" + GOAL}`), ring(on, "mini"));
+      vs.append(avatar(other, true), el("span", null, `${nameOf(other)} · ${or === "ok" ? "validé" : or === "joker" ? "joker" : or === "injured" ? "blessé" : or === "fail" ? "raté" : on + "/" + GOAL}`), ring(on, "mini"));
       h.append(vs);
     }
-    if (w === thisWk && canWrite) {
+    if (w === thisWk && canWrite && activeInjury(myId)) {
+      const d = el("div", "done-note"); d.append(el("span", null, "Tu es hors jeu : pas de séances à faire, pas d'amende. Désactive le mode blessé juste en dessous quand tu es guéri.")); h.append(d);
+    } else if (w === thisWk && canWrite) {
       if (!sessionOf(myId, today)) { const b = el("button", "btn big", "J'ai été au sport aujourd'hui"); b.type = "button"; b.onclick = () => openLog(today); h.append(b); }
       else { const d = el("div", "done-note"); const ck = document.createElementNS(SVGNS, "svg"); ck.setAttribute("viewBox", "0 0 24 24"); const pa = document.createElementNS(SVGNS, "path"); pa.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5"); ck.append(pa); d.append(ck, el("span", null, "Séance du jour cochée. Repos mérité.")); h.append(d); }
     }
@@ -1234,7 +1301,7 @@ details.tbl .tw { overflow-x: auto; }
       tip.replaceChildren(el("b", null, weekLabel(d.w)));
       if (d.future) tip.append(el("span", null, "À venir"));
       else d.v.forEach((x) => { const s = el("span"); const ii = el("i"); ii.style.background = colorFor(x.id);
-        const st = x.r === "ok" ? "validé" : x.r === "joker" ? "joker" : x.r === "fail" ? "raté" : x.r === "running" ? "en cours" : "";
+        const st = x.r === "ok" ? "validé" : x.r === "joker" ? "joker" : x.r === "injured" ? "blessé" : x.r === "fail" ? "raté" : x.r === "running" ? "en cours" : "";
         s.append(ii, document.createTextNode(`${x.id === myId ? "Toi" : firstName(x.id)} : ${x.n} séance${x.n > 1 ? "s" : ""}${st ? " · " + st : ""}`)); tip.append(s); });
       tip.hidden = false;
       const gx = left + i * gw - sc.scrollLeft + gw / 2, ww = wrap.clientWidth, tw = tip.offsetWidth;
@@ -1291,7 +1358,7 @@ details.tbl .tw { overflow-x: auto; }
     const ids = memberIds();
     const lg = el("div", "legend");
     ids.forEach((id, i) => { const s = el("span"); s.append(avatar(id, true), document.createTextNode(nameOf(id) + (id === myId ? " (toi)" : ""))); s.querySelector(".av").style.width = s.querySelector(".av").style.height = "20px"; s.querySelector(".av").style.fontSize = ".65rem"; lg.append(s); });
-    [["ok", "Validée"], ["bad", "Ratée"], ["joker", "Joker"], ["run", "En cours"]].forEach(([k, t]) => { const s = el("span"); s.append(el("i", "bdg " + k), document.createTextNode(t)); lg.append(s); });
+    [["ok", "Validée"], ["bad", "Ratée"], ["joker", "Joker"], ["inj", "Blessé"], ["run", "En cours"]].forEach(([k, t]) => { const s = el("span"); s.append(el("i", "bdg " + k), document.createTextNode(t)); lg.append(s); });
     root.append(lg);
     root.append(el("p", "sub", "Chaque case donne le nombre de séances de la semaine, dans l'ordre des membres ci-dessus. Touche une semaine pour l'ouvrir."));
 
@@ -1309,8 +1376,8 @@ details.tbl .tw { overflow-x: auto; }
         const bd = el("span", "badges");
         ids.forEach((id) => {
           const r = result(id, wkey), n = countWeek(id, wkey);
-          const cls = r === "ok" ? "ok" : r === "fail" ? "bad" : r === "joker" ? "joker" : r === "running" ? "run" : "";
-          const x = el("span", "bdg " + cls, r === "future" || r === "before" ? "·" : r === "joker" ? "J" : String(n));
+          const cls = r === "ok" ? "ok" : r === "fail" ? "bad" : r === "joker" ? "joker" : r === "injured" ? "inj" : r === "running" ? "run" : "";
+          const x = el("span", "bdg " + cls, r === "future" || r === "before" ? "·" : r === "joker" ? "J" : r === "injured" ? "B" : String(n));
           x.title = nameOf(id); bd.append(x);
         });
         b.append(bd);
@@ -1353,7 +1420,7 @@ details.tbl .tw { overflow-x: auto; }
     const ul2 = el("ul", "list"); const cw = mondayOf(todayKey());
     ids.forEach((id) => {
       const js = jokerStatus(id, cw); const li = el("li"); const t = el("div", "row"); t.append(avatar(id, true), el("span", null, id === myId ? "Toi" : nameOf(id)));
-      const p = js.s === "free" ? el("span", "pill ok", "Dispo") : js.s === "active" ? el("span", "pill joker", "Joué cette semaine") : js.s === "used" ? el("span", "pill joker", "Utilisé") : el("span", "pill bad", "Bloqué");
+      const p = activeInjury(id) ? el("span", "pill inj", "Blessé") : js.s === "free" ? el("span", "pill ok", "Dispo") : js.s === "active" ? el("span", "pill joker", "Joué cette semaine") : js.s === "used" ? el("span", "pill joker", "Utilisé") : el("span", "pill bad", "Bloqué");
       li.append(t, p); ul2.append(li);
     });
     jc.append(ul2); root.append(jc);
@@ -1363,7 +1430,8 @@ details.tbl .tw { overflow-x: auto; }
     [`Chacun va au sport au moins ${GOAL} fois par semaine, du lundi au dimanche, avec une preuve.`,
      `Celui qui rate verse ${FINE} € à l'autre au plus tard le lundi suivant, et l'autre a le droit de l'insulter, dans un esprit d'amitié.`,
      "Si les deux ratent la même semaine, personne ne paie, mais chacun peut insulter l'autre.",
-     "Un joker par mois, à annoncer avant la fin de la semaine : il annule la sanction. Pas de report, et celui qui l'utilise n'en a pas le mois suivant."
+     "Un joker par mois, à annoncer avant la fin de la semaine : il annule la sanction. Pas de report, et celui qui l'utilise n'en a pas le mois suivant.",
+     "En cas de blessure, on active le mode blessé : on sort du jeu, on ne paie pas et on ne reçoit rien. On le désactive dès qu'on est guéri. Une semaine touchée par la blessure ne compte pas."
     ].forEach((x) => ol.append(el("li", null, x)));
     rc.append(ol, el("p", "sub", `Contrat suivi depuis la ${weekLabel(startWeek())}. Le mois d'une semaine est celui de son jeudi.`));
     root.append(rc);
