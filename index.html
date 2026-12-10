@@ -471,7 +471,7 @@ details.tbl .tw { overflow-x: auto; }
   const pickMsg = (arr, seed, id) => arr[hash(seed) % arr.length].replace(/\{n\}/g, firstName(id));
   function streakOf(uid, uptoWeek) {
     let k = 0, w = uptoWeek;
-    while (w >= startWeek()) { const r = result(uid, w); if (r === "ok") k++; else if (r !== "injured") break; w = addDays(w, -7); }
+    while (w >= memberStart(uid)) { const r = result(uid, w); if (r === "ok") k++; else if (r !== "injured") break; w = addDays(w, -7); }
     return k;
   }
   function goalMsg(uid, w) {
@@ -583,8 +583,19 @@ details.tbl .tw { overflow-x: auto; }
   let injuries = {};
   const activeInjury = (uid) => Object.values(injuries).find((x) => x.uid === uid && !x.end) || null;
   const injuredIn = (uid, w) => Object.values(injuries).some((x) => x.uid === uid && x.start <= addDays(w, 6) && (!x.end || x.end >= w));
+  // Un nouvel arrivant commence le lundi qui suit son arrivée (les membres du début commencent avec le groupe)
+  function memberStart(uid) {
+    const m = members[uid]; const gs = startWeek();
+    if (!m || !m.joinedAt) return gs;
+    // Arrivé dans les 7 jours qui suivent la création du groupe : membre du début
+    if (!group.createdAt || m.joinedAt - group.createdAt <= 7 * 864e5) return gs;
+    const jw = mondayOf(fmtToday.format(new Date(m.joinedAt)));
+    return jw <= gs ? gs : addDays(jw, 7);
+  }
+  const waived = (id) => !!(payments[id] && payments[id].waived);
+  const paidOrWaived = (id) => !!payments[id];
   function result(uid, w) {
-    if (w < startWeek()) return "before";
+    if (w < memberStart(uid)) return "before";
     if (w > mondayOf(todayKey())) return "future";
     if (countWeek(uid, w) >= GOAL) return "ok";
     if (injuredIn(uid, w)) return "injured";
@@ -599,7 +610,7 @@ details.tbl .tw { overflow-x: auto; }
     const fails = ids.filter((id) => res[id] === "fail");
     const injured = ids.filter((id) => res[id] === "injured");
     // Un blessé est hors jeu : il ne paie pas et ne reçoit rien
-    const others = ids.filter((id) => res[id] !== "fail" && res[id] !== "injured");
+    const others = ids.filter((id) => res[id] !== "fail" && res[id] !== "injured" && res[id] !== "before");
     const debts = [];
     if (fails.length && others.length) for (const f of fails) for (const o of others) debts.push({ from: f, to: o, amount: FINE, id: `${w}_${f}_${o}` });
     return { res, fails, others, injured, debts, cancelled: fails.length > 0 && others.length === 0 && injured.length === 0 };
@@ -803,7 +814,7 @@ details.tbl .tw { overflow-x: auto; }
     const w = mondayOf(todayKey());
     const ideas = ["On y va ce soir ?", "J'y suis, et toi ?", "Bien joué !"];
     if (other && result(other, w) === "running" && countWeek(other, w) < GOAL) ideas.push(`Plus que ${GOAL - countWeek(other, w)} séance${GOAL - countWeek(other, w) > 1 ? "s" : ""}, bouge-toi !`);
-    const owed = finishedWeeks().map(verdict).filter(Boolean).flatMap((v) => v.debts).filter((d) => !payments[d.id] && d.to === myId);
+    const owed = finishedWeeks().map(verdict).filter(Boolean).flatMap((v) => v.debts).filter((d) => !paidOrWaived(d.id) && d.to === myId);
     if (owed.length) ideas.push("Et mes 5 € alors ?");
     ideas.push("Demain je rattrape");
     ideas.forEach((t) => { const c = el("button", null, t); c.type = "button"; c.onclick = () => sendMessage(t, null); box.append(c); });
@@ -1059,7 +1070,7 @@ details.tbl .tw { overflow-x: auto; }
     if (r === "injured") return el("span", "pill inj", "Blessé · hors jeu");
     if (r === "fail") return el("span", "pill bad", "Ratée · 5 €");
     if (r === "running") return el("span", "pill wait", `Encore ${GOAL - n}`);
-    if (r === "before") return el("span", "pill wait", "Avant le contrat");
+    if (r === "before") return el("span", "pill wait", `Commence le ${short(memberStart(uid))}`);
     return el("span", "pill wait", "À venir");
   }
 
@@ -1077,6 +1088,7 @@ details.tbl .tw { overflow-x: auto; }
     if (wk !== thisWk) { const t = el("button", "btn quiet small", "Revenir à cette semaine"); t.type = "button"; t.onclick = () => { wk = thisWk; render(); }; mid.append(t); }
     bar.append(pv, mid, nx);
     if (members[myId] && wk >= startWeek()) root.append(heroCard(wk));
+    if (members[myId] && result(myId, mondayOf(todayKey())) === "before" && wk === mondayOf(todayKey())) root.append(el("p", "notice", `Bienvenue ! Ton contrat commence lundi ${short(memberStart(myId))}. D'ici là, aucune amende : tu peux déjà noter tes séances pour t'échauffer.`));
     if (members[myId] && wk === mondayOf(todayKey()) && canWrite) root.append(injuryCard());
     root.append(bar);
 
@@ -1105,6 +1117,7 @@ details.tbl .tw { overflow-x: auto; }
   }
 
   function verdictBox(v, w) {
+    v = Object.assign({}, v, { debts: v.debts.filter((d) => !waived(d.id)) });
     const box = el("div", "ticket verdict" + (v.debts.length ? " bad" : v.cancelled ? "" : " ok"));
     box.style.setProperty("--cut", "44px");
     box.append(el("span", "label", "Résultat de la semaine"), el("div", "tear"));
@@ -1117,6 +1130,7 @@ details.tbl .tw { overflow-x: auto; }
     }
     else {
       v.debts.forEach((d) => {
+        if (waived(d.id)) return;
         const paid = payments[d.id];
         box.append(el("div", "big", `${d.from === myId ? "Tu dois" : nameOf(d.from) + " doit"} ${d.amount} € à ${d.to === myId ? "toi" : nameOf(d.to)}${paid ? " · payé" : ""}`));
       });
@@ -1166,7 +1180,7 @@ details.tbl .tw { overflow-x: auto; }
       c.append(el("p", "sub", msg));
     }
     if (!mine && r === "injured") c.append(el("p", "sub", `${nameOf(uid)} est blessé : hors jeu, il ne paie pas et ne reçoit rien cette semaine.`));
-    if (mine && canWrite && r !== "injured" && !weekOver(w) && w >= startWeek() && w <= mondayOf(today) && n < GOAL) {
+    if (mine && canWrite && r !== "injured" && !weekOver(w) && w >= memberStart(uid) && w <= mondayOf(today) && n < GOAL) {
       const js = jokerStatus(uid, w);
       const row = el("div", "between");
       if (js.s === "active") {
@@ -1325,11 +1339,11 @@ details.tbl .tw { overflow-x: auto; }
     // Le duel : totaux et séries
     const fw = finishedWeeks();
     const stats = ids.map((id) => {
-      let total = 0; Object.values(sessions).forEach((x) => { if (x.uid === id && x.day >= startWeek()) total++; });
+      let total = 0; Object.values(sessions).forEach((x) => { if (x.uid === id && x.day >= memberStart(id)) total++; });
       const done = fw.filter((w2) => result(id, w2) === "ok").length;
       let cur = streakOf(id, result(id, thisWk) === "ok" ? thisWk : addDays(thisWk, -7));
       let best = 0, run = 0; fw.concat(result(id, thisWk) === "ok" ? [thisWk] : []).forEach((w2) => { run = result(id, w2) === "ok" ? run + 1 : 0; best = Math.max(best, run); });
-      let paid = 0; fw.forEach((w2) => { const v = verdict(w2); if (v) v.debts.forEach((dd) => { if (dd.from === id) paid += dd.amount; }); });
+      let paid = 0; fw.forEach((w2) => { const v = verdict(w2); if (v) v.debts.forEach((dd) => { if (dd.from === id && !waived(dd.id)) paid += dd.amount; }); });
       return { id, total, done: done + (result(id, thisWk) === "ok" ? 1 : 0), cur, best, paid };
     });
     const dc = el("div", "card stack"); dc.append(el("h2", null, "Le duel"));
@@ -1394,12 +1408,15 @@ details.tbl .tw { overflow-x: auto; }
     const all = []; finishedWeeks().forEach((w) => { const v = verdict(w); if (v) v.debts.forEach((d) => all.push(Object.assign({ week: w }, d))); });
     // Solde net de chaque paire, en ne comptant que ce qui n'est pas encore payé
     const net = {};
-    all.filter((d) => !payments[d.id]).forEach((d) => { net[d.from] = (net[d.from] || 0) - d.amount; net[d.to] = (net[d.to] || 0) + d.amount; });
+    all.filter((d) => !paidOrWaived(d.id)).forEach((d) => { net[d.from] = (net[d.from] || 0) - d.amount; net[d.to] = (net[d.to] || 0) + d.amount; });
     const top = el("div", "ticket"); top.style.setProperty("--cut", "44px"); top.append(el("span", "label", "Ce qui reste à payer"), el("div", "tear"));
-    const mine = net[myId] || 0;
-    const other = ids.find((i) => i !== myId);
-    top.append(el("div", "balance", mine === 0 ? "Vous êtes quittes." : mine > 0 ? `${other ? nameOf(other) : "Ton binôme"} te doit ${mine} €` : `Tu dois ${-mine} € à ${other ? nameOf(other) : "ton binôme"}`));
-    const totalBy = {}; all.forEach((d) => (totalBy[d.from] = (totalBy[d.from] || 0) + d.amount));
+    // Ce que chacun me doit ou ce que je dois, personne par personne
+    const pair = {};
+    all.filter((d) => !paidOrWaived(d.id)).forEach((d) => { if (d.to === myId) pair[d.from] = (pair[d.from] || 0) + d.amount; else if (d.from === myId) pair[d.to] = (pair[d.to] || 0) - d.amount; });
+    const lines = Object.entries(pair).filter(([, v]) => v !== 0);
+    if (!lines.length) top.append(el("div", "balance", "Tu es quitte avec tout le monde."));
+    else lines.forEach(([id, v]) => top.append(el("div", "balance", v > 0 ? `${nameOf(id)} te doit ${v} €` : `Tu dois ${-v} € à ${nameOf(id)}`)));
+    const totalBy = {}; all.filter((d) => !waived(d.id)).forEach((d) => (totalBy[d.from] = (totalBy[d.from] || 0) + d.amount));
     top.append(el("p", "sub", ids.map((id) => `${id === myId ? "Toi" : nameOf(id)} : ${totalBy[id] || 0} € d'amendes au total`).join(" · ")));
     root.append(top);
 
@@ -1409,10 +1426,24 @@ details.tbl .tw { overflow-x: auto; }
     all.slice().reverse().forEach((d) => {
       const li = el("li"); const t = el("div", "t");
       t.append(el("span", null, `${d.from === myId ? "Toi" : nameOf(d.from)} → ${d.to === myId ? "toi" : nameOf(d.to)} · `), el("span", "amt", d.amount + " €"));
-      t.append(el("small", null, `${weekLabel(d.week)}${payments[d.id] ? " · payé" : " · à payer avant le lundi " + short(addDays(d.week, 7))}`));
-      const b = el("button", payments[d.id] ? "btn ghost small" : "btn small", payments[d.id] ? "Payé ✓" : "Marquer payé"); b.type = "button"; b.disabled = !canWrite;
-      b.onclick = async () => { b.disabled = true; try { await togglePaid(d); } catch (_) { toast("Impossible d'enregistrer."); b.disabled = false; } };
-      li.append(t, b); ul.append(li);
+      t.append(el("small", null, `${weekLabel(d.week)}${waived(d.id) ? " · annulée" : payments[d.id] ? " · payé" : " · à payer avant le lundi " + short(addDays(d.week, 7))}`));
+      if (waived(d.id)) li.style.opacity = ".55";
+      const acts = el("div", "row"); acts.style.flexWrap = "wrap"; acts.style.justifyContent = "flex-end";
+      if (waived(d.id)) {
+        const r = el("button", "btn ghost small", "Rétablir"); r.type = "button";
+        r.onclick = async () => { r.disabled = true; try { await db.doc(`groups/${cur}/payments/${d.id}`).delete(); } catch (_) { toast("Impossible d'enregistrer."); r.disabled = false; } };
+        acts.append(r);
+      } else {
+        const b = el("button", payments[d.id] ? "btn ghost small" : "btn small", payments[d.id] ? "Payé ✓" : "Marquer payé"); b.type = "button"; b.disabled = !canWrite;
+        b.onclick = async () => { b.disabled = true; try { await togglePaid(d); } catch (_) { toast("Impossible d'enregistrer."); b.disabled = false; } };
+        acts.append(b);
+        if (!payments[d.id]) {
+          const x = el("button", "btn quiet small", "Annuler"); x.type = "button";
+          confirmBtn(x, "Sûr ?", async () => { await db.doc(`groups/${cur}/payments/${d.id}`).set({ waived: true, by: myId, at: Date.now() }); toast("Amende annulée."); });
+          acts.append(x);
+        }
+      }
+      li.append(t, acts); ul.append(li);
     });
     dc.append(ul); root.append(dc);
 
